@@ -172,6 +172,22 @@ macro(ctkMacroWrapPythonQt WRAPPING_NAMESPACE TARGET SRCS_LIST_NAME SOURCES IS_W
     ${wrapper_h_filename}
     ${wrapper_module_init_cpp_filename}
     PROPERTIES GENERATED TRUE)
+  # Run moc explicitly on the generated wrapper header and exclude the generated
+  # files from AUTOGEN. If AUTOGEN processed these GENERATED files, CMake >= 4 with
+  # the Visual Studio generator would add a <target>PythonQt_autogen_timestamp_deps
+  # project, whose intermediate file paths can exceed the Windows MAX_PATH limit
+  # (see https://github.com/Slicer/Slicer/issues/9586).
+  set(_ctk_wrap_moc_srcs)
+  if(CTK_QT_VERSION VERSION_EQUAL "5")
+    qt5_wrap_cpp(_ctk_wrap_moc_srcs ${CMAKE_CURRENT_BINARY_DIR}/${wrapper_h_filename})
+  else()
+    qt6_wrap_cpp(_ctk_wrap_moc_srcs ${CMAKE_CURRENT_BINARY_DIR}/${wrapper_h_filename})
+  endif()
+  set_source_files_properties(
+    ${wrapper_init_cpp_filename}
+    ${wrapper_h_filename}
+    ${wrapper_module_init_cpp_filename}
+    PROPERTIES SKIP_AUTOGEN ON)
 
   # Create the Init File
   set(${SRCS_LIST_NAME}
@@ -179,6 +195,7 @@ macro(ctkMacroWrapPythonQt WRAPPING_NAMESPACE TARGET SRCS_LIST_NAME SOURCES IS_W
     ${wrapper_init_cpp_filename}
     ${wrapper_module_init_cpp_filename}
     ${wrapper_h_filename}
+    ${_ctk_wrap_moc_srcs}
     )
 
   #
